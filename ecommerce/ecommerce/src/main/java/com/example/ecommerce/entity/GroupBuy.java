@@ -163,6 +163,10 @@ public class GroupBuy {
     public boolean getIsCompleted() {
         return isCompleted;
     }
+    @Transient
+    public boolean isCompleted() {
+        return isCompleted;
+    }
 
     public void setId(Long id) {
         this.id = id;
