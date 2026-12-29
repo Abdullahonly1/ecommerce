@@ -40,17 +40,32 @@ public class SecurityConfig {
                         .ignoringRequestMatchers("/ws/**")
                 )
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/", "/index", "/login", "/register", "/product/**",
+                        // Guest user login chara dekhte parbe
+                        .requestMatchers("/", "/index", "/login", "/register",
+                                "/product/**", "/category/**", "/search",
+                                "/chat", "/wishlist",
                                 "/css/**", "/js/**", "/images/**", "/webjars/**",
                                 "/cart/count", "/group-buy/**", "/ws/**").permitAll()
+                        // Buy / checkout / profile / order-e login lagbe
+                        .requestMatchers("/cart/**", "/checkout/**",
+                                "/myprofile", "/orders/**").authenticated()
                         .anyRequest().authenticated()
                 )
                 .formLogin(form -> form
                         .loginPage("/login")
                         .loginProcessingUrl("/login")
-                        .usernameParameter("email")
+                        .usernameParameter("username")
                         .passwordParameter("password")
-                        .defaultSuccessUrl("/", true)
+                        .successHandler((request, response, authentication) -> {
+                            String nextUrl = request.getParameter("nextUrl");
+                            if (nextUrl != null
+                                    && nextUrl.startsWith("/")
+                                    && !nextUrl.startsWith("//")) {
+                                response.sendRedirect(nextUrl);
+                            } else {
+                                response.sendRedirect("/");
+                            }
+                        })
                         .failureUrl("/login?error=true")
                         .permitAll()
                 )
