@@ -290,4 +290,5 @@ public class GroupBuyController {
             return "redirect:/group-buy/" + productId;
         }
     }
+}
 
