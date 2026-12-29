@@ -2,6 +2,8 @@
 <html xmlns:th="http://www.thymeleaf.org" xmlns:sec="http://www.thymeleaf.org/extras/spring-security">
 <head>
     <meta charset="UTF-8">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${title} ? ${title} : 'MyShop - Online Shopping'">MyShop - Online Shopping</title>
     <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
@@ -426,7 +428,7 @@
                         <a href="/myprofile" class="btn btn-sm btn-outline-primary px-4 rounded-pill me-2">
                             <i class="fas fa-user me-1"></i> Profile
                         </a>
-                        <a href="/logout" class="btn btn-sm btn-danger px-4 rounded-pill">Logout</a>
+                        <form th:action="@{/logout}" method="post" style="display:inline"><button type="submit" class="btn btn-sm btn-danger px-4 rounded-pill">Logout</button></form>
                     </div>
                     <div sec:authorize="!isAuthenticated()">
                         <a href="/login" class="btn btn-outline-dark btn-sm px-4 me-2 rounded-pill">Login</a>
@@ -695,11 +697,17 @@
     this.classList.add('btn-success');
     this.disabled = true;
 
+    const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+    const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
     fetch('/cart/add/' + productId, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' }
+    headers: { 'Content-Type': 'application/json', [csrfHeader]: csrfToken }
     })
     .then(response => {
+    if (response.redirected && response.url.includes('/login')) {
+    window.location.href = '/login?nextUrl=' + encodeURIComponent(window.location.pathname);
+    return;
+    }
     if (response.ok) {
     updateCartBadge();
     setTimeout(() => {
