@@ -212,7 +212,7 @@
                 <label class="form-label fw-bold">Share This Link & Invite Friends</label>
                 <div class="input-group mb-3">
                     <input type="text" id="shareLink" class="form-control text-center" readonly
-                           th:value="${groupBuy.fullJoinLink} ?: @{'http://localhost:8080/group-buy/join/' + ${groupBuy.groupLink} + '?productId=' + ${groupBuy.product?.id ?: ''}}">
+                           th:value="${shareUrl}">
                     <button class="btn btn-pink" type="button" onclick="copyLink()">
                         <i class="fas fa-copy me-2"></i> Copy
                     </button>
