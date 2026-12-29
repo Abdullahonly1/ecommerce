@@ -1,14 +1,21 @@
+package com.example.ecommerce.entity;
 
 import jakarta.persistence.*;
-import lombok.Getter;
+import lombok.AllArgsConstructor;
+import lombok.Data;
+import lombok.NoArgsConstructor;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 @Entity
 @Table(name = "group_buy")
-@Getter
+@Data
+@NoArgsConstructor
+@AllArgsConstructor
 public class GroupBuy {
 
     @Id
@@ -16,120 +23,87 @@ public class GroupBuy {
     private Long id;
 
     @ManyToOne
-    @JoinColumn(name = "product_id", nullable = false)
+    @JoinColumn(name = "product_id")
     private Product product;
 
     @ManyToOne
-    @JoinColumn(name = "creator_id", nullable = false)
+    @JoinColumn(name = "creator_id")
     private User creator;
 
-    private int requiredMembers = 3; // কতজন লাগবে (ডিফল্ট ৪)
+    private BigDecimal discountPrice;
+    private BigDecimal originalPrice;
+    private Integer targetMembers;
+    private Integer currentMembers = 1;
+    private LocalDateTime createdAt;
+    private LocalDateTime expiresAt;
+    private String status; // ACTIVE, COMPLETED, EXPIRED, CANCELLED
 
-    private double discountPercentage = 15.0; // ডিসকাউন্ট %
+    @Column(unique = true)
+    private String inviteCode;
 
-    @OneToMany(mappedBy = "groupBuy", cascade = CascadeType.ALL, orphanRemoval = true)
-    private List<GroupBuyParticipant> participants = new ArrayList<>();
-
-    private LocalDateTime createdAt = LocalDateTime.now();
-
-    private boolean isCompleted = false;
-
-    @Enumerated(EnumType.STRING)
-    private GroupStatus status = GroupStatus.OPEN;
-
-    @Column(name = "group_link", nullable = true, unique = true)
     private String groupLink;
 
-    public enum GroupStatus {
-        OPEN, FULL, ORDERED,COMPLETED, CANCELLED
-    }
-
-
-    @Transient  // DB-এ save হবে না, শুধু link-এ ব্যবহারের জন্য
+    @Transient
     private String fullJoinLink;
 
-    @Transient
-   public String getFullJoinLink() {
-    if (this.shareLink != null && !this.shareLink.isEmpty()) {
-        return this.shareLink;
+    @OneToMany(mappedBy = "groupBuy", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<GroupBuyMember> members = new ArrayList<>();
+
+    @PrePersist
+    public void prePersist() {
+        if (createdAt == null) {
+            createdAt = LocalDateTime.now();
+        }
+        if (expiresAt == null) {
+            expiresAt = createdAt.plusHours(24);
+        }
+        if (inviteCode == null || inviteCode.isBlank()) {
+            inviteCode = UUID.randomUUID().toString().substring(0, 8).toUpperCase();
+        }
+        if (status == null) {
+            status = "ACTIVE";
+        }
+        if (currentMembers == null) {
+            currentMembers = 1;
+        }
     }
-    return "/group-buy/join/" + this.inviteCode + "?productId=" + this.product.getId();
-}
 
-
-
-    // কনস্ট্রাক্টর
-    public GroupBuy() {}
-
-    public GroupBuy(Product product, User creator) {
-        this.product = product;
-        this.creator = creator;
-        this.participants.add(new GroupBuyParticipant(this, creator)); // creator নিজে যোগ হয়
+    public boolean isActive() {
+        return "ACTIVE".equals(status)
+                && expiresAt != null
+                && expiresAt.isAfter(LocalDateTime.now());
     }
 
-    // isFull() মেথড
     public boolean isFull() {
-        return participants.size() >= requiredMembers;
+        return targetMembers != null
+                && currentMembers != null
+                && currentMembers >= targetMembers;
     }
 
-    // Hibernate mapping-এর বাইরে রাখার জন্য @Transient দাও
-    @Transient // ← এটা যোগ করো — Hibernate এটাকে DB column হিসেবে দেখবে না
-    public Long getCreatorId() {
-        return creator != null ? creator.getId() : null;
+    public int getRemainingSlots() {
+        if (targetMembers == null || currentMembers == null) {
+            return 0;
+        }
+        return Math.max(0, targetMembers - currentMembers);
     }
 
-    @Transient // ← এটাও যোগ করো
-    public Long getProductId() {
-        return product != null ? product.getId() : null;
+    public double getProgressPercentage() {
+        if (targetMembers == null || targetMembers == 0 || currentMembers == null) {
+            return 0;
+        }
+        return (double) currentMembers / targetMembers * 100;
     }
 
-    // যদি participant count সহজে পেতে চাও
-    @Transient
-    public int getParticipantCount() {
-        return participants != null ? participants.size() : 0;
+    public String getFullJoinLink() {
+        if (fullJoinLink != null && !fullJoinLink.isBlank()) {
+            return fullJoinLink;
+        }
+        if (groupLink != null && !groupLink.isBlank()) {
+            return groupLink;
+        }
+        if (inviteCode == null || product == null || product.getId() == null) {
+            return "/group-buy";
+        }
+        return "/group-buy/join/" + inviteCode + "?productId=" + product.getId();
     }
-
-    // setters (যদি Lombok @Getter/@Setter ব্যবহার না করো তাহলে যোগ করো)
-    public void setId(Long id) {
-        this.id = id;
-    }
-
-    public void setProduct(Product product) {
-        this.product = product;
-    }
-
-    public void setCreator(User creator) {
-        this.creator = creator;
-    }
-
-    public void setRequiredMembers(int requiredMembers) {
-        this.requiredMembers = requiredMembers;
-    }
-
-    public void setDiscountPercentage(double discountPercentage) {
-        this.discountPercentage = discountPercentage;
-    }
-
-    public void setParticipants(List<GroupBuyParticipant> participants) {
-        this.participants = participants;
-    }
-
-    public void setCreatedAt(LocalDateTime createdAt) {
-        this.createdAt = createdAt;
-    }
-
-    public void setCompleted(boolean completed) {
-        isCompleted = completed;
-    }
-
-    public void setStatus(GroupStatus status) {
-        this.status = status;
-    }
-
-    public void setGroupLink(String groupLink) {
-        this.groupLink = groupLink;
-    }
-
-
-
 }
