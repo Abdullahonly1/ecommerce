@@ -163,6 +163,7 @@ public class GroupBuy {
     public boolean getIsCompleted() {
         return isCompleted;
     }
+
     @Transient
     public boolean isCompleted() {
         return isCompleted;
