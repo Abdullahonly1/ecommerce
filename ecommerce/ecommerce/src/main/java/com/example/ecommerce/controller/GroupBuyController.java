@@ -17,6 +17,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import java.math.BigDecimal;
 import java.security.Principal;
 import java.util.Optional;
+import org.springframework.web.servlet.support.ServletUriComponentsBuilder;
 
 @Controller
 @RequestMapping("/group-buy")
@@ -99,7 +100,11 @@ public class GroupBuyController {
                 return "redirect:/product/" + productId;
             }
 
-            String shareUrl = "http://localhost:8080/group-buy/join/" + groupBuy.getGroupLink();
+            String shareUrl = ServletUriComponentsBuilder.fromCurrentContextPath()
+                .path("/group-buy/join/{inviteCode}")
+                .queryParam("productId", productId)
+                .buildAndExpand(groupBuy.getInviteCode())
+                .toUriString();
             boolean isCreator = groupBuy.getCreator() != null && groupBuy.getCreator().getId().equals(creator.getId());
 
             System.out.println("Preparing model attributes...");
@@ -189,88 +194,7 @@ public class GroupBuyController {
         // সবসময় সঠিক productId দিয়ে group-buy page-এ ফিরে যাও
         return "redirect:/group-buy/" + groupBuy.getProduct().getId();
     }
-    // Order processing
-    /*@PostMapping("/order/{groupId}")
-    public String orderGroupBuy(@PathVariable Long groupId,
-                                Principal principal,
-                                HttpSession session,
-                                RedirectAttributes redirect) {
-        System.out.println("=== orderGroupBuy STARTED === groupId: " + groupId);
-
-        if (principal == null) {
-            System.out.println("No authenticated user → redirecting to login");
-            return "redirect:/login";
-        }
-
-        String username = principal.getName();
-        User user = userRepository.findByUsername(username).orElse(null);
-        if (user == null) {
-            System.out.println("User not found: " + username);
-            redirect.addFlashAttribute("error", "ইউজার পাওয়া যায়নি");
-            return "redirect:/";
-        }
-
-        GroupBuy groupBuy = groupBuyService.findById(groupId).orElse(null);
-        if (groupBuy == null) {
-            System.out.println("GroupBuy not found: " + groupId);
-            redirect.addFlashAttribute("error", "গ্রুপ পাওয়া যায়নি");
-            return "redirect:/";
-        }
-
-        Long productId = groupBuy.getProduct().getId();
-        int participantCount = groupBuy.getParticipantCount();
-        int currentStock = groupBuy.getProduct().getStock();
-        boolean isFull = groupBuy.isFull();
-
-        System.out.println("GroupBuy found - ID: " + groupId +
-                ", Product ID: " + productId +
-                ", Is Full: " + isFull +
-                ", Participants: " + participantCount +
-                ", Available Stock: " + currentStock);
-
-        try {
-            // প্রথম চেক: গ্রুপ ফুল কি না
-            if (!isFull) {
-                System.out.println("Group not full (participants: " + participantCount +
-                        ", required: " + groupBuy.getRequiredMembers() + ")");
-                redirect.addFlashAttribute("error", "গ্রুপ এখনো পূর্ণ হয়নি। " +
-                        (groupBuy.getRequiredMembers() - participantCount) +
-                        " জন আরও দরকার।");
-                return "redirect:/group-buy/" + productId;
-            }
-
-            // দ্বিতীয় চেক: স্টক যথেষ্ট কি না (গ্রুপের সবাইকে কভার করার জন্য)
-            if (currentStock < participantCount) {
-                System.out.println("Insufficient stock - Need: " + participantCount +
-                        ", Available: " + currentStock);
-                redirect.addFlashAttribute("error", "দুঃখিত! গ্রুপের সকল সদস্যের জন্য প্রোডাক্টের পর্যাপ্ত স্টক নেই। " +
-                        "উপলব্ধ: " + currentStock + ", দরকার: " + participantCount);
-                return "redirect:/group-buy/" + productId;
-            }
-
-            // সব চেক পাস → checkout-এ পাঠাও
-            session.setAttribute("groupBuyId", groupId);
-            System.out.println("All checks passed → Group full & stock sufficient → Returning checkout page directly");
-            return "checkout";  // ← redirect বাদ দিয়ে সরাসরি view render করো
-
-        } catch (Exception e) {
-            System.out.println("=== orderGroupBuy CRASHED ===");
-            System.out.println("Exception type: " + e.getClass().getName());
-            System.out.println("Message: " + e.getMessage());
-            e.printStackTrace();
-
-            String errorMsg = "অর্ডার প্রক্রিয়াকরণে সমস্যা হয়েছে";
-            if (e.getMessage() != null && !e.getMessage().isEmpty()) {
-                errorMsg += ": " + e.getMessage();
-            }
-
-            redirect.addFlashAttribute("error", errorMsg);
-            return "redirect:/group-buy/" + productId;
-        }
-    }*/
-
-
-
+    
     @PostMapping("/order/{groupId}")
     public String orderGroupBuy(@PathVariable Long groupId,
                                 Principal principal,
@@ -367,110 +291,3 @@ public class GroupBuyController {
         }
     }
 
-
-
-    /*@PostMapping("/order/{groupId}")
-    public String orderGroupBuy(@PathVariable Long groupId,
-                                Principal principal,
-                                HttpSession session,
-                                Model model,
-                                RedirectAttributes redirect) {
-        System.out.println("=== orderGroupBuy STARTED === groupId: " + groupId);
-
-        if (principal == null) {
-            System.out.println("No authenticated user → redirecting to login");
-            return "redirect:/login";
-        }
-
-        String username = principal.getName();
-        User user = userRepository.findByUsername(username).orElse(null);
-        if (user == null) {
-            System.out.println("User not found: " + username);
-            redirect.addFlashAttribute("error", "ইউজার পাওয়া যায়নি");
-            return "redirect:/";
-        }
-
-        GroupBuy groupBuy = groupBuyService.findById(groupId).orElse(null);
-        if (groupBuy == null) {
-            System.out.println("GroupBuy not found: " + groupId);
-            redirect.addFlashAttribute("error", "গ্রুপ পাওয়া যায়নি");
-            return "redirect:/";
-        }
-
-        Long productId = groupBuy.getProduct().getId();
-        int participantCount = groupBuy.getParticipantCount();
-        int currentStock = groupBuy.getProduct().getStock();
-        boolean isFull = groupBuy.isFull();
-
-        System.out.println("GroupBuy found - ID: " + groupId +
-                ", Product ID: " + productId +
-                ", Is Full: " + isFull +
-                ", Participants: " + participantCount +
-                ", Available Stock: " + currentStock);
-
-        try {
-            // প্রথম চেক: গ্রুপ ফুল কি না
-            if (!isFull) {
-                System.out.println("Group not full (participants: " + participantCount +
-                        ", required: " + groupBuy.getRequiredMembers() + ")");
-                redirect.addFlashAttribute("error", "গ্রুপ এখনো পূর্ণ হয়নি। " +
-                        (groupBuy.getRequiredMembers() - participantCount) +
-                        " জন আরও দরকার।");
-                return "redirect:/group-buy/" + productId;
-            }
-
-            // দ্বিতীয় চেক: স্টক যথেষ্ট কি না
-            if (currentStock < participantCount) {
-                System.out.println("Insufficient stock - Need: " + participantCount +
-                        ", Available: " + currentStock);
-                redirect.addFlashAttribute("error", "দুঃখিত! গ্রুপের সকল সদস্যের জন্য প্রোডাক্টের পর্যাপ্ত স্টক নেই। " +
-                        "উপলব্ধ: " + currentStock + ", দরকার: " + participantCount);
-                return "redirect:/group-buy/" + productId;
-            }
-
-            // সব চেক পাস → স্টক কমাও
-            Product product = groupBuy.getProduct();
-            product.setStock(product.getStock() - participantCount);  // ← স্টক কমানো
-            productRepository.save(product);  // ← ডাটাবেসে সেভ করো
-
-            System.out.println("Stock updated successfully! New stock: " + product.getStock());
-
-            // WebSocket-এ স্টক আপডেট পাঠাও (যাতে অন্য ইউজাররা দেখতে পায়)
-            messagingTemplate.convertAndSend("/topic/stock/" + productId, product.getStock());
-
-            // checkout-এ পাঠানোর লজিক (তোমার আগের মতোই রাখা)
-            session.setAttribute("groupBuyId", groupId);
-
-            BigDecimal unitPrice = groupBuy.getProduct().getPrice();
-            int quantity = groupBuy.getRequiredMembers();
-            BigDecimal total = unitPrice.multiply(BigDecimal.valueOf(quantity));
-
-            BigDecimal discount = total.multiply(BigDecimal.valueOf(groupBuy.getDiscountPercentage() / 100.0));
-            total = total.subtract(discount);
-
-            model.addAttribute("groupBuy", groupBuy);
-            model.addAttribute("total", total);
-            model.addAttribute("discountApplied", true);
-            model.addAttribute("discountAmount", discount);
-
-            System.out.println("All checks passed → Proceeding to checkout");
-            System.out.println("Total calculated: " + total + " | Discount: " + discount);
-
-            return "checkout";
-
-        } catch (Exception e) {
-            System.out.println("=== orderGroupBuy CRASHED ===");
-            System.out.println("Exception type: " + e.getClass().getName());
-            System.out.println("Message: " + e.getMessage());
-            e.printStackTrace();
-
-            String errorMsg = "অর্ডার প্রক্রিয়াকরণে সমস্যা হয়েছে";
-            if (e.getMessage() != null && !e.getMessage().isEmpty()) {
-                errorMsg += ": " + e.getMessage();
-            }
-
-            redirect.addFlashAttribute("error", errorMsg);
-            return "redirect:/group-buy/" + productId;
-        }
-    }*/
-}
