@@ -138,6 +138,11 @@ public class CartService {
     }
 
     public List<CartItem> getCartItems(Authentication authentication) {
+        if (authentication == null
+                || !authentication.isAuthenticated()
+                || "anonymousUser".equals(authentication.getName())) {
+            return List.of();
+        }
         User user = userRepository.findByUsername(authentication.getName())
                 .orElseThrow(() -> new RuntimeException("User not found"));
 
