@@ -42,6 +42,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         // Guest user login chara dekhte parbe
                         .requestMatchers("/", "/index", "/login", "/register",
+                                "/error", "/favicon.ico",
                                 "/product/**", "/category/**", "/search",
                                 "/chat", "/wishlist",
                                 "/css/**", "/js/**", "/images/**", "/webjars/**",
