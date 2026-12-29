@@ -279,7 +279,7 @@
                 </div>
 
                 <div th:unless="${#authorization.expression('isAuthenticated()')}">
-                    <a th:href="@{/login(nextUrl=/group-buy/{id}(id=${product?.id}))}"
+                    <a th:href="@{/login(nextUrl=${'/group-buy/' + product.id})}"
                        th:if="${product?.id != null}"
                        class="login-to-group btn btn-lg w-100 shadow-lg">
                         <i class="fas fa-sign-in-alt me-2"></i> Login to Start Group Buy
