@@ -2,6 +2,8 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
+    <meta name="_csrf" th:content="${_csrf.token}">
+    <meta name="_csrf_header" th:content="${_csrf.headerName}">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title th:text="${product.name} + ' - MyShop'">Product Detail - MyShop</title>
     <link href="/webjars/bootstrap/5.3.3/css/bootstrap.min.css" rel="stylesheet">
@@ -353,11 +355,17 @@
 
             const productId = this.dataset.id;
 
+            const csrfToken = document.querySelector('meta[name="_csrf"]').content;
+            const csrfHeader = document.querySelector('meta[name="_csrf_header"]').content;
             fetch('/cart/add/' + productId, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' }
+                headers: { 'Content-Type': 'application/json', [csrfHeader]: csrfToken }
             })
             .then(response => {
+                if (response.redirected && response.url.includes('/login')) {
+                    window.location.href = '/login?nextUrl=' + encodeURIComponent(window.location.pathname);
+                    return;
+                }
                 if (response.ok) {
                     updateCartBadge();
                     alert('Added to Cart!');
